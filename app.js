@@ -45,10 +45,20 @@
   const main = document.querySelector('main');
   if (!main) return;
   const host = document.createElement('div');
-  host.style.cssText = 'grid-column:1/-1;width:100%;margin:1rem auto;max-width:70rem';
+  const menu = document.querySelector('header .controls-group, header nav');
+  if (!menu) return;
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.setAttribute('aria-haspopup','dialog');
+  trigger.style.cssText = 'display:inline-flex;flex:none;align-items:center;align-self:center;gap:.35rem;font:inherit;color:var(--forest,currentColor);border:none;background:none;cursor:pointer;padding:.2rem 0;min-height:32px';
+  // Lucide Search — https://lucide.dev/icons/search
+  trigger.innerHTML = '<svg class="lucide lucide-search" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Cercar';
+  trigger.style.fontSize = '.9rem'; menu.prepend(trigger);
   const root = host.attachShadow({mode:'open'});
   root.innerHTML = `<style>
     @media print { :host {display:none!important} }
+    dialog{margin:10vh auto auto;border:0;border-radius:1rem;padding:1rem;width:min(38rem,calc(100vw - 3.5rem));color:CanvasText;background:Canvas;color-scheme:light dark;box-shadow:0 12px 50px #0003}
+    dialog::backdrop{background:#10203066}
     form{display:flex;align-items:center;border:1px solid currentColor;border-radius:.75rem;padding:0 .9rem;gap:.7rem}
     input,button{background:transparent;color:inherit;font:inherit;border:none;min-height:46px}
     input{flex:1;min-width:0;width:100%;font-size:1rem}
@@ -60,10 +70,14 @@
     :is(a,button):hover strong{text-decoration:underline}
     small{display:block;overflow-wrap:anywhere;line-height:1.5}
     output:not(:empty){display:block;padding:.6rem;font-size:.9rem}
-  </style><form role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
-  <input type="search" aria-label="Cerca a tot el web" placeholder="Cerca a tot el web…" autocomplete="off"></form>
-  <output aria-live="polite"></output><section aria-label="Resultats"></section>`;
-  main.prepend(host);
+  </style><dialog aria-label="Cercar"><form role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+  <input type="search" aria-label="Cerca a tot el web" placeholder="Cerca a tot el web…" autocomplete="off" autofocus><button type="button" aria-label="Tanca" style="font-size:1.5rem">×</button></form>
+  <output aria-live="polite"></output><section aria-label="Resultats"></section></dialog>`;
+  document.body.append(host);
+  const dialog = root.querySelector('dialog');
+  trigger.onclick = () => { dialog.showModal(); input.focus(); input.select(); };
+  root.querySelector('button').onclick = () => dialog.close();
+  dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
   const input = root.querySelector('input'), status = root.querySelector('output'), list = root.querySelector('section');
   const norm = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/’/g,"'");
   const data = [];
@@ -127,6 +141,7 @@
       link.append(label,snippet);
       link.onclick = e => {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        dialog.close();
         input.value = '';
         search();
         if (typeof target === 'function') target();
@@ -138,5 +153,5 @@
   }
   input.oninput = search;
   root.querySelector('form').onsubmit = e => { e.preventDefault(); list.firstChild?.click(); };
-  root.onkeydown = e => { if(e.key==='Escape'){input.value='';search();input.focus();} };
+
 })();
